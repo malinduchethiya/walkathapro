@@ -17,11 +17,12 @@ import {
   User,
 } from 'lucide-react';
 import SeoManager from './SeoManager';
+import Footer from './Footer';
 import { fetchStoryById } from '@/lib/firestore-service';
 import { formatRelativeTime, formatViews } from '@/lib/story-utils';
 import type { Story } from '@/lib/types';
 
-const FAVORITES_STORAGE_KEY = 'walakatha_favorites_v1';
+const FAVORITES_STORAGE_KEY = 'walkatha_favorites_v1';
 
 export default function StoryReaderClient() {
   const searchParams = useSearchParams();
@@ -118,7 +119,7 @@ export default function StoryReaderClient() {
   const activeBranch = hasBranches && story ? story.branches[activeBranchIndex] : null;
 
   return (
-    <div className="min-h-screen bg-[#081226] text-white">
+    <div className="min-h-screen bg-[#081226] text-white flex flex-col">
       <SeoManager
         pageTitle={story?.title}
         pageDescription={story?.excerpt}
@@ -139,12 +140,12 @@ export default function StoryReaderClient() {
             href="/"
             className="bg-[#040a16] border border-[#1d325b] px-3 py-1 text-xs sm:text-sm font-medium tracking-[0.18em] text-white whitespace-nowrap"
           >
-            WALA KATHA
+            WALKATHA
           </Link>
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         {loading ? (
           <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-300">
             <Loader2 className="w-6 h-6 animate-spin text-sky-400" />
@@ -322,6 +323,8 @@ export default function StoryReaderClient() {
           </article>
         )}
       </main>
+
+      <Footer />
     </div>
   );
 }

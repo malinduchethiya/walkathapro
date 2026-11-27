@@ -197,7 +197,7 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
             <span>Back to Site</span>
           </Link>
           <span className="bg-[#040a16] border border-[#1d325b] px-3 py-1 text-xs font-medium tracking-[0.18em] text-white">
-            WALA KATHA
+            WALKATHA
           </span>
         </div>
 

@@ -159,7 +159,7 @@ function AdminWorkspace({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <span className="bg-[#040a16] border border-[#1d325b] px-3 py-1 text-xs sm:text-sm font-medium tracking-[0.18em] text-white whitespace-nowrap">
-              WALA KATHA
+              WALKATHA
             </span>
             <span className="text-xs sm:text-sm text-slate-300 truncate hidden sm:inline">
               Admin Panel

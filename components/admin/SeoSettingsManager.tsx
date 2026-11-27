@@ -51,7 +51,7 @@ export default function SeoSettingsManager() {
       setKeywords(updated.keywords);
       setSavedNotice(true);
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('walakatha:seo-updated'));
+        window.dispatchEvent(new Event('walkatha:seo-updated'));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save SEO settings.');
@@ -106,7 +106,7 @@ export default function SeoSettingsManager() {
             maxLength={4000}
             value={keywords}
             onChange={(e) => setKeywords(e.target.value)}
-            placeholder="wala katha, sinhala stories, new stories, ..."
+            placeholder="walkatha, sinhala stories, new stories, ..."
             className="w-full p-3.5 rounded-lg bg-[#081226] border border-[#1d3461] text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400"
           />
           <div className="mt-1.5 flex items-center justify-between text-xs text-slate-400 tabular-nums">

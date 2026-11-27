@@ -86,11 +86,11 @@ export default function SeoManager({
     const handleSeoUpdated = () => {
       fetchSeoSettings(true).then(() => syncSeo()).catch(() => {});
     };
-    window.addEventListener('walakatha:seo-updated', handleSeoUpdated);
+    window.addEventListener('walkatha:seo-updated', handleSeoUpdated);
 
     return () => {
       active = false;
-      window.removeEventListener('walakatha:seo-updated', handleSeoUpdated);
+      window.removeEventListener('walkatha:seo-updated', handleSeoUpdated);
     };
   }, [pageTitle, pageDescription, extraKeyString]);
 

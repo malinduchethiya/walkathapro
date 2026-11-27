@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import { Loader2, X } from 'lucide-react';
 import Header from './Header';
+import Footer from './Footer';
 import Sidebar from './Sidebar';
 import StoryCard from './StoryCard';
 import SeoManager from './SeoManager';
@@ -15,7 +16,7 @@ import {
 import { extractUniqueTagsFromStories, filterStories } from '@/lib/story-utils';
 import type { Category, Story } from '@/lib/types';
 
-const FAVORITES_STORAGE_KEY = 'walakatha_favorites_v1';
+const FAVORITES_STORAGE_KEY = 'walkatha_favorites_v1';
 
 export default function PublicHomeClient() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -191,21 +192,11 @@ export default function PublicHomeClient() {
       <SeoManager />
 
       <Header
-        activeView={activeView}
         onResetHome={resetAllFilters}
-        onToggleFavorites={() =>
-          setActiveView((prev) => (prev === 'favorites' ? 'home' : 'favorites'))
-        }
-        onShowRecent={() => {
-          setSelectedCategoryId(null);
-          setSelectedTag(null);
-          setActiveView('recent');
-        }}
         onOpenSidebar={(shouldFocusSearch = false) => {
           setFocusSearch(shouldFocusSearch);
           setSidebarOpen(true);
         }}
-        favoritesCount={favoriteIds.size}
       />
 
       <Sidebar
@@ -303,7 +294,7 @@ export default function PublicHomeClient() {
           </div>
         ) : (
           <>
-            <h1 className="sr-only">Wala Katha Stories</h1>
+            <h1 className="sr-only">Walkatha Stories</h1>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
               {visibleStories.map((story) => (
                 <StoryCard
@@ -335,6 +326,8 @@ export default function PublicHomeClient() {
           </>
         )}
       </main>
+
+      <Footer />
     </div>
   );
 }

@@ -16,7 +16,7 @@ const SAMPLE_JSON = [
     image: 'https://example.com/cover.jpg',
     category: 'General',
     tags: ['tag1', 'tag2'],
-    author: 'Wal Katha',
+    author: 'Walkatha',
     excerpt: 'Short preview shown on the story card.',
     content: 'Opening text of the story.',
     branches: [
@@ -118,7 +118,7 @@ export default function BulkJsonUploader({ onComplete }: BulkJsonUploaderProps) 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'walakatha-stories-template.json';
+    a.download = 'walkatha-stories-template.json';
     a.click();
     URL.revokeObjectURL(url);
   };

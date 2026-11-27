@@ -1,10 +1,10 @@
 import type { ParsedBulkResult, Story, StoryBranch, StoryInput } from './types';
 
 export const ADMIN_EMAIL = 'merlinfiverr0@gmail.com';
-export const DEFAULT_AUTHOR = 'Wal Katha';
-export const DEFAULT_SITE_TITLE = 'Wala Katha';
+export const DEFAULT_AUTHOR = 'Walkatha';
+export const DEFAULT_SITE_TITLE = 'Walkatha';
 export const DEFAULT_SITE_DESCRIPTION =
-  'Read stories across curated categories on Wala Katha.';
+  'Read stories across curated categories on Walkatha.';
 export const FIRESTORE_BATCH_LIMIT = 400;
 
 /**

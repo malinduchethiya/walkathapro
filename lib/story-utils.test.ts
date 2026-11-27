@@ -72,9 +72,9 @@ test('parseBulkStoriesJson skips invalid items and rejects malformed JSON', () =
 });
 
 test('normalizeSeoKeywords trims, deduplicates, and formats comma-separated list', () => {
-  const res = normalizeSeoKeywords('  wala katha, sinhala stories , WALA KATHA,  night tales , ');
-  assert.equal(res.formatted, 'wala katha, sinhala stories, night tales');
-  assert.deepEqual(res.list, ['wala katha', 'sinhala stories', 'night tales']);
+  const res = normalizeSeoKeywords('  walkatha, sinhala stories , WALKATHA,  night tales , ');
+  assert.equal(res.formatted, 'walkatha, sinhala stories, night tales');
+  assert.deepEqual(res.list, ['walkatha', 'sinhala stories', 'night tales']);
 });
 
 test('formatViews and formatRelativeTime produce clean human output', () => {
@@ -102,7 +102,7 @@ test('filterStories and extractUniqueTagsFromStories filter accurately', () => {
       publishedCategoryId: 'drama',
       tags: ['Colombo', 'Rain'],
       branches: [],
-      author: 'Wal Katha',
+      author: 'Walkatha',
       views: 100,
       published: true,
       publishedAt: 1000,
@@ -121,7 +121,7 @@ test('filterStories and extractUniqueTagsFromStories filter accurately', () => {
       publishedCategoryId: 'travel',
       tags: ['Galle', 'rain'],
       branches: [],
-      author: 'Wal Katha',
+      author: 'Walkatha',
       views: 250,
       published: true,
       publishedAt: 2000,
