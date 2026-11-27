@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "Story": {
+      "title": "Story",
+      "description": "A published or draft story with optional image, tags, and story branches/parts.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Story headline"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220,
+          "description": "URL-safe slug"
+        },
+        "excerpt": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Short preview shown on story cards"
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Main story text body"
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional cover image HTTPS URL"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Category display name"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Category document ID"
+        },
+        "publishedCategoryId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Equals categoryId when published, empty string when draft (enables single-field index category queries)"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 20 tags for filtering and discovery"
+        },
+        "branches": {
+          "type": "array",
+          "description": "Up to 100 story branches or chapters"
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Author display name"
+        },
+        "views": {
+          "type": "number",
+          "description": "Non-negative view count"
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the story is publicly visible"
+        },
+        "publishedAt": {
+          "type": "number",
+          "description": "Epoch milliseconds when published (> 0), or 0 when draft (enables single-field ordered public queries)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "excerpt",
+        "content",
+        "image",
+        "category",
+        "categoryId",
+        "publishedCategoryId",
+        "tags",
+        "branches",
+        "author",
+        "views",
+        "published",
+        "publishedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Story category managed from the admin panel.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Category display label"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "URL-safe category slug"
+        },
+        "storyCount": {
+          "type": "number",
+          "description": "Approximate count of stories in category"
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "Whether category is publicly visible"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": ["name", "slug", "storyCount", "visible", "createdAt", "updatedAt"]
+    },
+    "SeoSettings": {
+      "title": "SeoSettings",
+      "description": "Site-wide SEO keywords, title, and description.",
+      "type": "object",
+      "properties": {
+        "keywords": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Comma-separated SEO keywords"
+        },
+        "siteTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Site SEO title"
+        },
+        "siteDescription": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Site meta description"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": ["keywords", "siteTitle", "siteDescription", "updatedAt"]
+    },
+    "SiteMetadata": {
+      "title": "SiteMetadata",
+      "description": "Aggregated sidebar tags and story totals for read optimization.",
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "description": "Aggregated unique tags from published stories (max 100)"
+        },
+        "totalStories": {
+          "type": "number",
+          "description": "Total story count"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp"
+        }
+      },
+      "required": ["tags", "totalStories", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin UID registry.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "Collection of individual story documents"
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Collection of custom story categories"
+    },
+    "/settings/seo": {
+      "schema": { "$ref": "#/entities/SeoSettings" },
+      "description": "Publicly readable SEO configuration document"
+    },
+    "/settings/metadata": {
+      "schema": { "$ref": "#/entities/SiteMetadata" },
+      "description": "Publicly readable aggregated tags and totals document"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Protected admin UID allowlist"
+    }
+  }
+}

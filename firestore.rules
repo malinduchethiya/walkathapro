@@ -1,0 +1,215 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email == 'merlinfiverr0@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (isSignedIn() && request.auth.token.email_verified == true && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidImageUrl(url) {
+      return url is string && url.size() <= 1000 && (url.size() == 0 || url.matches('^https?://.*$'));
+    }
+
+    function isValidTags(tags, maxCount) {
+      return tags is list
+        && tags.size() <= maxCount
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() >= 1 && tags[0].size() <= 60));
+    }
+
+    function isValidBranches(branches) {
+      return branches is list
+        && branches.size() <= 100
+        && (branches.size() == 0 || (
+          branches[0] is map
+          && branches[0].keys().hasAll(['title', 'content'])
+          && branches[0].keys().hasOnly(['title', 'content', 'image'])
+          && branches[0].title is string && branches[0].title.size() >= 1 && branches[0].title.size() <= 200
+          && branches[0].content is string && branches[0].content.size() <= 50000
+          && (!('image' in branches[0]) || isValidImageUrl(branches[0].image))
+        ));
+    }
+
+    // Entity validation blueprints (Pillar 2)
+    function isValidStory(data) {
+      return data.keys().hasAll([
+          'title', 'slug', 'excerpt', 'content', 'image',
+          'category', 'categoryId', 'publishedCategoryId', 'tags', 'branches',
+          'author', 'views', 'published', 'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'image',
+          'category', 'categoryId', 'publishedCategoryId', 'tags', 'branches',
+          'author', 'views', 'published', 'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 220
+        && data.excerpt is string && data.excerpt.size() <= 600
+        && data.content is string && data.content.size() <= 200000
+        && isValidImageUrl(data.image)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && isValidId(data.categoryId)
+        && data.publishedCategoryId is string && data.publishedCategoryId.size() <= 128
+        && isValidTags(data.tags, 20)
+        && isValidBranches(data.branches)
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 80
+        && data.views is number && data.views >= 0
+        && data.published is bool
+        && data.publishedAt is number && data.publishedAt >= 0
+        && (
+          (data.published == true && data.publishedAt > 0 && data.publishedCategoryId == data.categoryId)
+          || (data.published == false && data.publishedAt == 0 && data.publishedCategoryId == '')
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'storyCount', 'visible', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'slug', 'storyCount', 'visible', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidId(data.slug)
+        && data.storyCount is number && data.storyCount >= 0
+        && data.visible is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeoSettings(data) {
+      return data.keys().hasAll(['keywords', 'siteTitle', 'siteDescription', 'updatedAt'])
+        && data.keys().hasOnly(['keywords', 'siteTitle', 'siteDescription', 'updatedAt'])
+        && data.keywords is string && data.keywords.size() <= 4000
+        && data.siteTitle is string && data.siteTitle.size() >= 1 && data.siteTitle.size() <= 120
+        && data.siteDescription is string && data.siteDescription.size() <= 320
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteMetadata(data) {
+      return data.keys().hasAll(['tags', 'totalStories', 'updatedAt'])
+        && data.keys().hasOnly(['tags', 'totalStories', 'updatedAt'])
+        && isValidTags(data.tags, 100)
+        && data.totalStories is number && data.totalStories >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['role', 'createdAt'])
+        && data.keys().hasOnly(['role', 'createdAt'])
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // Stories collection
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && (resource == null || existing().published == true || isAdmin());
+      allow list: if resource.data.publishedAt > 0 || resource.data.publishedCategoryId != '' || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'excerpt', 'content', 'image',
+          'category', 'categoryId', 'publishedCategoryId', 'tags', 'branches',
+          'author', 'views', 'published', 'publishedAt', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(storyId) && isAdmin();
+    }
+
+    // Categories collection
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (resource == null || existing().visible == true || isAdmin());
+      allow list: if resource.data.visible == true || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'storyCount', 'visible', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    // Settings collection: explicit document rules
+    match /settings/seo {
+      allow get: if resource == null || existing().siteTitle is string;
+      allow create: if isSignedIn()
+        && isValidSeoSettings(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidSeoSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['keywords', 'siteTitle', 'siteDescription', 'updatedAt'])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    match /settings/metadata {
+      allow get: if resource == null || existing().totalStories is number;
+      allow create: if isSignedIn()
+        && isValidSiteMetadata(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn()
+        && isValidSiteMetadata(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tags', 'totalStories', 'updatedAt'])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Admin allowlist registry (strictly isolated, zero public access)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isVerifiedAdminEmail());
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(adminId)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time
+        && isVerifiedAdminEmail();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminId) && isVerifiedAdminEmail();
+    }
+  }
+}

@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Wala Katha",
+  "description": "Clean navy-themed story reading platform with Firestore-powered publishing, bulk JSON import, category management, and dynamic SEO controls.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
