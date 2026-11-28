@@ -74,6 +74,9 @@ export async function generateMetadata(): Promise<Metadata> {
       description: seo.siteDescription,
       images: [FAVICON_PATH],
     },
+    other: {
+      '6a97888e-site-verification': '414c3d6f023e9be2dffdbd847087c93a',
+    },
   };
 }
 
@@ -121,6 +124,7 @@ export default async function RootLayout({
       className={`${plusJakarta.variable} bg-[#081226] text-white`}
     >
       <head>
+        <meta name="6a97888e-site-verification" content="414c3d6f023e9be2dffdbd847087c93a" />
         <link rel="icon" href="/favicon.jpg" type="image/jpeg" sizes="any" />
         <link rel="shortcut icon" href="/favicon.jpg" type="image/jpeg" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.jpg" />
