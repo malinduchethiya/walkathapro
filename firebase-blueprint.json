@@ -2,238 +2,92 @@
   "entities": {
     "Story": {
       "title": "Story",
-      "description": "A published or draft story with optional image, tags, and story branches/parts.",
+      "description": "A published story with optional branches/parts, category, tags, and view metrics.",
       "type": "object",
       "properties": {
-        "title": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200,
-          "description": "Story headline"
-        },
-        "slug": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 220,
-          "description": "URL-safe slug"
-        },
-        "excerpt": {
-          "type": "string",
-          "maxLength": 600,
-          "description": "Short preview shown on story cards"
-        },
-        "content": {
-          "type": "string",
-          "maxLength": 200000,
-          "description": "Main story text body"
-        },
-        "image": {
-          "type": "string",
-          "maxLength": 1000,
-          "description": "Optional cover image HTTPS URL"
-        },
-        "category": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80,
-          "description": "Category display name"
-        },
-        "categoryId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "Category document ID"
-        },
-        "publishedCategoryId": {
-          "type": "string",
-          "maxLength": 128,
-          "description": "Equals categoryId when published, empty string when draft (enables single-field index category queries)"
-        },
+        "title": { "type": "string", "description": "Story title" },
+        "slug": { "type": "string", "description": "URL-friendly slug" },
+        "excerpt": { "type": "string", "description": "Short summary or subtitle shown on the card" },
+        "content": { "type": "string", "description": "Main story text content" },
+        "image": { "type": "string", "description": "Optional cover image URL" },
+        "category": { "type": "string", "description": "Category name shown in the purple top badge" },
         "tags": {
           "type": "array",
-          "description": "Up to 20 tags for filtering and discovery"
+          "items": { "type": "string" },
+          "description": "Searchable tags for sidebar filtering"
         },
         "branches": {
           "type": "array",
-          "description": "Up to 100 story branches or chapters"
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "content": { "type": "string" }
+            }
+          },
+          "description": "Story parts or interactive chapters/branches"
         },
-        "author": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80,
-          "description": "Author display name"
-        },
-        "views": {
-          "type": "number",
-          "description": "Non-negative view count"
-        },
-        "published": {
-          "type": "boolean",
-          "description": "Whether the story is publicly visible"
-        },
-        "publishedAt": {
-          "type": "number",
-          "description": "Epoch milliseconds when published (> 0), or 0 when draft (enables single-field ordered public queries)"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server last-updated timestamp"
-        }
+        "authorName": { "type": "string", "description": "Display author name" },
+        "authorVerified": { "type": "boolean", "description": "Whether the verified checkmark is displayed" },
+        "views": { "type": "number", "description": "View counter" },
+        "publishedAt": { "type": "number", "description": "Epoch timestamp in milliseconds" },
+        "updatedAt": { "type": "number", "description": "Epoch timestamp in milliseconds" }
       },
-      "required": [
-        "title",
-        "slug",
-        "excerpt",
-        "content",
-        "image",
-        "category",
-        "categoryId",
-        "publishedCategoryId",
-        "tags",
-        "branches",
-        "author",
-        "views",
-        "published",
-        "publishedAt",
-        "createdAt",
-        "updatedAt"
-      ]
+      "required": ["title", "category", "authorName", "authorVerified", "views", "publishedAt", "updatedAt"]
     },
     "Category": {
       "title": "Category",
-      "description": "Story category managed from the admin panel.",
+      "description": "Custom story category created by admin.",
       "type": "object",
       "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80,
-          "description": "Category display label"
-        },
-        "slug": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$",
-          "description": "URL-safe category slug"
-        },
-        "storyCount": {
-          "type": "number",
-          "description": "Approximate count of stories in category"
-        },
-        "visible": {
-          "type": "boolean",
-          "description": "Whether category is publicly visible"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server last-updated timestamp"
-        }
+        "name": { "type": "string", "description": "Category display name" },
+        "slug": { "type": "string", "description": "URL-safe identifier" },
+        "createdAt": { "type": "number", "description": "Epoch timestamp in milliseconds" }
       },
-      "required": ["name", "slug", "storyCount", "visible", "createdAt", "updatedAt"]
+      "required": ["name", "slug", "createdAt"]
     },
-    "SeoSettings": {
-      "title": "SeoSettings",
-      "description": "Site-wide SEO keywords, title, and description.",
+    "SeoConfig": {
+      "title": "SeoConfig",
+      "description": "Site-wide SEO keywords and metadata configuration.",
       "type": "object",
       "properties": {
         "keywords": {
-          "type": "string",
-          "maxLength": 4000,
-          "description": "Comma-separated SEO keywords"
-        },
-        "siteTitle": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120,
-          "description": "Site SEO title"
-        },
-        "siteDescription": {
-          "type": "string",
-          "maxLength": 320,
-          "description": "Site meta description"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server last-updated timestamp"
-        }
-      },
-      "required": ["keywords", "siteTitle", "siteDescription", "updatedAt"]
-    },
-    "SiteMetadata": {
-      "title": "SiteMetadata",
-      "description": "Aggregated sidebar tags and story totals for read optimization.",
-      "type": "object",
-      "properties": {
-        "tags": {
           "type": "array",
-          "description": "Aggregated unique tags from published stories (max 100)"
+          "items": { "type": "string" },
+          "description": "List of SEO keywords parsed from comma-separated input"
         },
-        "totalStories": {
-          "type": "number",
-          "description": "Total story count"
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server last-updated timestamp"
-        }
+        "rawKeywords": { "type": "string", "description": "Raw comma-separated keywords string" },
+        "siteTitle": { "type": "string", "description": "Site meta title" },
+        "siteDescription": { "type": "string", "description": "Site meta description" },
+        "updatedAt": { "type": "number", "description": "Epoch timestamp in milliseconds" }
       },
-      "required": ["tags", "totalStories", "updatedAt"]
-    },
-    "AdminRecord": {
-      "title": "AdminRecord",
-      "description": "Authorized admin UID registry.",
-      "type": "object",
-      "properties": {
-        "role": {
-          "type": "string",
-          "enum": ["admin"],
-          "description": "Admin role"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "Server creation timestamp"
-        }
-      },
-      "required": ["role", "createdAt"]
+      "required": ["keywords", "rawKeywords", "updatedAt"]
     }
   },
   "firestore": {
     "/stories/{storyId}": {
       "schema": { "$ref": "#/entities/Story" },
-      "description": "Collection of individual story documents"
+      "description": "Publicly readable stories collection; writable only by admin."
     },
     "/categories/{categoryId}": {
       "schema": { "$ref": "#/entities/Category" },
-      "description": "Collection of custom story categories"
+      "description": "Publicly readable categories collection; writable only by admin."
     },
     "/settings/seo": {
-      "schema": { "$ref": "#/entities/SeoSettings" },
-      "description": "Publicly readable SEO configuration document"
+      "schema": { "$ref": "#/entities/SeoConfig" },
+      "description": "Publicly readable SEO configuration document; writable only by admin."
     },
     "/settings/metadata": {
-      "schema": { "$ref": "#/entities/SiteMetadata" },
-      "description": "Publicly readable aggregated tags and totals document"
-    },
-    "/admins/{adminId}": {
-      "schema": { "$ref": "#/entities/AdminRecord" },
-      "description": "Protected admin UID allowlist"
+      "schema": {
+        "type": "object",
+        "properties": {
+          "totalStories": { "type": "number" },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "updatedAt": { "type": "number" }
+        }
+      },
+      "description": "Aggregated metadata for fast sidebar loading without extra reads."
     }
   }
 }

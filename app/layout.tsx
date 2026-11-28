@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Noto_Sans_Sinhala, Plus_Jakarta_Sans } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { getServerSeoSettings } from '@/lib/seo-server';
 import './globals.css';
@@ -8,13 +8,6 @@ const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
-  display: 'swap',
-});
-
-const notoSinhala = Noto_Sans_Sinhala({
-  subsets: ['sinhala'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sinhala',
   display: 'swap',
 });
 
@@ -59,7 +52,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${notoSinhala.variable} bg-[#081226] text-white`}
+      className={`${plusJakarta.variable} bg-[#081226] text-white`}
     >
       <head>
         <script
@@ -72,7 +65,7 @@ export default async function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-screen bg-[#081226] text-white antialiased selection:bg-[#4f5bd5] selection:text-white font-[family-name:var(--font-sans),var(--font-sinhala),sans-serif]"
+        className="min-h-screen bg-[#081226] text-white antialiased selection:bg-[#4f5bd5] selection:text-white font-[family-name:var(--font-sans),'Noto_Sans_Sinhala',sans-serif]"
       >
         <ErrorBoundary>{children}</ErrorBoundary>
       </body>

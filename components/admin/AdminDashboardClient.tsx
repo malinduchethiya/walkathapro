@@ -65,6 +65,11 @@ function AdminWorkspace({
       setLastCursor(storiesRes.lastDoc);
       setHasMore(storiesRes.hasMore);
       setCategories(catsRes);
+      if (storiesRes.rulesLocked) {
+        setError(
+          'Firestore Security Rules in walkathapro-6e6f3 are currently blocking database access. Paste and publish firestore.rules in Firebase Console → Firestore Database → Rules.'
+        );
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to load Firestore admin data.'
@@ -86,6 +91,11 @@ function AdminWorkspace({
         setLastCursor(storiesRes.lastDoc);
         setHasMore(storiesRes.hasMore);
         setCategories(catsRes);
+        if (storiesRes.rulesLocked) {
+          setError(
+            'Firestore Security Rules in walkathapro-6e6f3 are currently blocking database access. Paste and publish firestore.rules in Firebase Console → Firestore Database → Rules.'
+          );
+        }
       })
       .catch((err) => {
         if (!active) return;

@@ -17,7 +17,12 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from './firebase';
+import {
+  db,
+  handleFirestoreError,
+  isPermissionDeniedError,
+  OperationType,
+} from './firebase';
 import {
   buildExcerpt,
   chunkArray,
@@ -78,14 +83,11 @@ function mapCategoryDoc(id: string, data: DocumentData): Category {
   };
 }
 
-// ---------------------------------------------------------------------------
-// PUBLIC READS (Optimized single-field queries + pagination)
-// ---------------------------------------------------------------------------
-
 export interface PaginatedStoriesResult {
   stories: Story[];
   lastDoc: QueryDocumentSnapshot<DocumentData> | null;
   hasMore: boolean;
+  rulesLocked?: boolean;
 }
 
 export async function fetchPublishedStories(options: {
@@ -97,7 +99,6 @@ export async function fetchPublishedStories(options: {
   const path = 'stories';
   try {
     if (options.categoryId) {
-      // Single-field equality query on publishedCategoryId (no composite index needed)
       const q = query(
         collection(db, path),
         where('publishedCategoryId', '==', options.categoryId),
@@ -114,7 +115,6 @@ export async function fetchPublishedStories(options: {
       };
     }
 
-    // Single-field inequality + orderBy on publishedAt (uses automatic single-field index)
     const constraints = [
       where('publishedAt', '>', 0),
       orderBy('publishedAt', 'desc'),
@@ -131,6 +131,14 @@ export async function fetchPublishedStories(options: {
       hasMore,
     };
   } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      return {
+        stories: [],
+        lastDoc: null,
+        hasMore: false,
+        rulesLocked: true,
+      };
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
@@ -142,6 +150,9 @@ export async function fetchStoryById(storyId: string): Promise<Story | null> {
     if (!snap.exists()) return null;
     return mapStoryDoc(snap.id, snap.data());
   } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      return null;
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
@@ -157,6 +168,9 @@ export async function fetchCategories(includeHidden = false): Promise<Category[]
       .map((d) => mapCategoryDoc(d.id, d.data()))
       .sort((a, b) => a.name.localeCompare(b.name));
   } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      return [];
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
@@ -170,15 +184,15 @@ export async function fetchSeoSettings(forceRefresh = false): Promise<SeoSetting
     return cachedSeo;
   }
   const path = 'settings/seo';
+  const defaults: SeoSettings = {
+    keywords: '',
+    siteTitle: DEFAULT_SITE_TITLE,
+    siteDescription: DEFAULT_SITE_DESCRIPTION,
+    updatedAtMs: 0,
+  };
   try {
     const snap = await getDoc(doc(db, 'settings', 'seo'));
     if (!snap.exists()) {
-      const defaults: SeoSettings = {
-        keywords: '',
-        siteTitle: DEFAULT_SITE_TITLE,
-        siteDescription: DEFAULT_SITE_DESCRIPTION,
-        updatedAtMs: 0,
-      };
       cachedSeo = defaults;
       cachedSeoAt = now;
       return defaults;
@@ -194,6 +208,11 @@ export async function fetchSeoSettings(forceRefresh = false): Promise<SeoSetting
     cachedSeoAt = now;
     return result;
   } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      cachedSeo = defaults;
+      cachedSeoAt = now;
+      return defaults;
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
@@ -212,13 +231,12 @@ export async function fetchSiteMetadata(): Promise<SiteMetadata> {
       updatedAtMs: toMillis(data.updatedAt),
     };
   } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      return { tags: [], totalStories: 0, updatedAtMs: 0 };
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
-
-// ---------------------------------------------------------------------------
-// ADMIN READS & WRITES
-// ---------------------------------------------------------------------------
 
 export async function fetchAllStoriesForAdmin(options: {
   pageSize?: number;
@@ -241,6 +259,14 @@ export async function fetchAllStoriesForAdmin(options: {
       hasMore,
     };
   } catch (error) {
+    if (isPermissionDeniedError(error)) {
+      return {
+        stories: [],
+        lastDoc: null,
+        hasMore: false,
+        rulesLocked: true,
+      };
+    }
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
@@ -298,7 +324,11 @@ export async function createStory(input: StoryInput): Promise<string> {
   }
 }
 
-export async function updateStory(storyId: string, input: StoryInput, existingPublishedAt = 0): Promise<void> {
+export async function updateStory(
+  storyId: string,
+  input: StoryInput,
+  existingPublishedAt = 0
+): Promise<void> {
   const path = `stories/${storyId}`;
   try {
     const nowEpoch = existingPublishedAt > 0 ? existingPublishedAt : Date.now();
@@ -394,7 +424,6 @@ export async function saveSeoSettings(input: {
 }
 
 async function mergeMetadataTags(newTags: string[], storyDelta: number): Promise<void> {
-  const path = 'settings/metadata';
   try {
     const current = await fetchSiteMetadata();
     const merged = normalizeTags([...current.tags, ...newTags], 100);
@@ -409,9 +438,6 @@ async function mergeMetadataTags(newTags: string[], storyDelta: number): Promise
   }
 }
 
-/**
- * Optimized chunked bulk uploader for 600+ stories via Firestore writeBatch (max 400 ops/batch).
- */
 export async function bulkUploadStoriesToFirestore(params: {
   stories: StoryInput[];
   categories: { id: string; name: string }[];
@@ -482,7 +508,6 @@ export async function bulkUploadStoriesToFirestore(params: {
       const globalIndex = idx * FIRESTORE_BATCH_LIMIT + j;
       const item = chunk[j];
       const storyId = generateStoryId(item.title, globalIndex + 1);
-      // Stagger publishedAt by 1ms per story so original JSON order is preserved cleanly
       const payload = buildSanitizedStoryPayload(item, storyId, baseEpoch - globalIndex);
       batch.set(doc(db, 'stories', storyId), {
         ...payload,

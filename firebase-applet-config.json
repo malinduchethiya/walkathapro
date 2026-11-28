@@ -1,12 +1,10 @@
 {
-  "projectId": "advance-sandbox-gmzf6",
-  "appId": "1:448261670736:web:6b608851f4194cbdce0e55",
-  "apiKey": "AIzaSyC52g5zyvwkpuqYuP2SlW9yqU50KXxm3DE",
-  "authDomain": "advance-sandbox-gmzf6.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-3c01ea06-8fbb-41e6-af7b-f29adb8e4ea2",
-  "storageBucket": "advance-sandbox-gmzf6.firebasestorage.app",
-  "messagingSenderId": "448261670736",
-  "measurementId": "",
-  "oAuthClientId": "448261670736-9b9pm6eoncpf43r440fh0q85bk6a8rpk.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "walkathapro-6e6f3",
+  "appId": "1:20609265876:web:539a2f276ef40827718b41",
+  "apiKey": "AIzaSyCBGhbps1OaV8kj_npoJV_e7P9C7WIEPxY",
+  "authDomain": "walkathapro-6e6f3.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "walkathapro-6e6f3.firebasestorage.app",
+  "messagingSenderId": "20609265876",
+  "measurementId": "G-QHKSRTE6KE"
 }

@@ -137,7 +137,6 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
     );
   }
 
-  // Signed in as admin email, but email not verified yet (Firestore rules require email_verified == true)
   if (user && !user.emailVerified) {
     return (
       <div className="min-h-screen bg-[#081226] text-white flex items-center justify-center p-4">

@@ -8,11 +8,6 @@ export interface ServerSeoData {
   keywordList: string[];
 }
 
-/**
- * Fetches public SEO settings via Firestore REST API on the server so search engine crawlers
- * receive dynamic <meta name="keywords"> and <meta name="description"> directly in SSR HTML.
- * Compatible with Next.js Node runtime and Cloudflare Workers/Pages Edge runtime.
- */
 export async function getServerSeoSettings(): Promise<ServerSeoData> {
   const fallback: ServerSeoData = {
     siteTitle: DEFAULT_SITE_TITLE,

@@ -1,12 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Pillar 0: Global default-deny safety net
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Core primitives
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -57,7 +55,6 @@ service cloud.firestore {
         ));
     }
 
-    // Entity validation blueprints (Pillar 2)
     function isValidStory(data) {
       return data.keys().hasAll([
           'title', 'slug', 'excerpt', 'content', 'image',
@@ -126,7 +123,6 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
-    // Stories collection
     match /stories/{storyId} {
       allow get: if isValidId(storyId) && (resource == null || existing().published == true || isAdmin());
       allow list: if resource.data.publishedAt > 0 || resource.data.publishedCategoryId != '' || isAdmin();
@@ -150,7 +146,6 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(storyId) && isAdmin();
     }
 
-    // Categories collection
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId) && (resource == null || existing().visible == true || isAdmin());
       allow list: if resource.data.visible == true || isAdmin();
@@ -170,7 +165,6 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
     }
 
-    // Settings collection: explicit document rules
     match /settings/seo {
       allow get: if resource == null || existing().siteTitle is string;
       allow create: if isSignedIn()
@@ -199,7 +193,6 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Admin allowlist registry (strictly isolated, zero public access)
     match /admins/{adminId} {
       allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isVerifiedAdminEmail());
       allow list: if false;
