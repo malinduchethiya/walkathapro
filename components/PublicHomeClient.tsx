@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
-import { Loader2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
 import Header from './Header';
 import Footer from './Footer';
 import Sidebar from './Sidebar';
@@ -17,6 +17,7 @@ import { extractUniqueTagsFromStories, filterStories } from '@/lib/story-utils';
 import type { Category, Story } from '@/lib/types';
 
 const FAVORITES_STORAGE_KEY = 'walkatha_favorites_v1';
+const STORIES_PER_PAGE = 40; // 10 rows × 4 columns per gallery page
 
 export default function PublicHomeClient() {
   const [stories, setStories] = useState<Story[]>([]);
@@ -24,6 +25,7 @@ export default function PublicHomeClient() {
   const [metadataTags, setMetadataTags] = useState<string[]>([]);
   const [lastCursor, setLastCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -106,13 +108,14 @@ export default function PublicHomeClient() {
       setError(null);
       try {
         const result = await fetchPublishedStories({
-          pageSize: 24,
+          pageSize: STORIES_PER_PAGE,
           categoryId: selectedCategoryId,
         });
         if (!active) return;
         setStories(result.stories);
         setLastCursor(result.lastDoc);
         setHasMore(result.hasMore);
+        setCurrentPage(1);
       } catch (err) {
         if (!active) return;
         setError(
@@ -130,35 +133,12 @@ export default function PublicHomeClient() {
     };
   }, [selectedCategoryId]);
 
-  const handleLoadMore = async () => {
-    if (!hasMore || !lastCursor || loadingMore) return;
-    setLoadingMore(true);
-    try {
-      const next = await fetchPublishedStories({
-        pageSize: 24,
-        cursor: lastCursor,
-        categoryId: selectedCategoryId,
-      });
-      setStories((prev) => {
-        const existingIds = new Set(prev.map((s) => s.id));
-        const fresh = next.stories.filter((s) => !existingIds.has(s.id));
-        return [...prev, ...fresh];
-      });
-      setLastCursor(next.lastDoc);
-      setHasMore(next.hasMore);
-    } catch {
-      setError('Failed to load more stories.');
-    } finally {
-      setLoadingMore(false);
-    }
-  };
-
   const allTags = useMemo(
     () => extractUniqueTagsFromStories(stories, metadataTags),
     [stories, metadataTags]
   );
 
-  const visibleStories = useMemo(() => {
+  const filteredStories = useMemo(() => {
     return filterStories(stories, {
       search: searchQuery,
       categoryId: selectedCategoryId,
@@ -168,6 +148,62 @@ export default function PublicHomeClient() {
     });
   }, [stories, searchQuery, selectedCategoryId, selectedTag, activeView, favoriteIds]);
 
+  const totalLoadedPages = Math.max(1, Math.ceil(filteredStories.length / STORIES_PER_PAGE));
+  const safePage = Math.min(currentPage, totalLoadedPages);
+
+  const paginatedStories = useMemo(() => {
+    const startIdx = (safePage - 1) * STORIES_PER_PAGE;
+    return filteredStories.slice(startIdx, startIdx + STORIES_PER_PAGE);
+  }, [filteredStories, safePage]);
+
+  const hasActiveFilter = Boolean(
+    searchQuery.trim() || selectedCategoryId || selectedTag || activeView === 'favorites'
+  );
+
+  const canGoNext =
+    safePage < totalLoadedPages || (!hasActiveFilter && hasMore && Boolean(lastCursor));
+
+  const handleNextPage = async () => {
+    if (safePage < totalLoadedPages) {
+      setCurrentPage(safePage + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (!hasActiveFilter && hasMore && lastCursor && !loadingMore) {
+      setLoadingMore(true);
+      try {
+        const next = await fetchPublishedStories({
+          pageSize: STORIES_PER_PAGE,
+          cursor: lastCursor,
+          categoryId: selectedCategoryId,
+        });
+        setStories((prev) => {
+          const existingIds = new Set(prev.map((s) => s.id));
+          const fresh = next.stories.filter((s) => !existingIds.has(s.id));
+          return [...prev, ...fresh];
+        });
+        setLastCursor(next.lastDoc);
+        setHasMore(next.hasMore);
+        if (next.stories.length > 0) {
+          setCurrentPage(safePage + 1);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch {
+        setError('Failed to load next gallery page.');
+      } finally {
+        setLoadingMore(false);
+      }
+    }
+  };
+
+  const handlePrevPage = () => {
+    if (safePage > 1) {
+      setCurrentPage(safePage - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const activeCategoryName = useMemo(() => {
     if (!selectedCategoryId) return null;
     const found = categories.find((c) => c.id === selectedCategoryId);
@@ -176,15 +212,12 @@ export default function PublicHomeClient() {
     return fromStory?.category || selectedCategoryId;
   }, [selectedCategoryId, categories, stories]);
 
-  const hasActiveFilter = Boolean(
-    searchQuery.trim() || selectedCategoryId || selectedTag || activeView === 'favorites'
-  );
-
   const resetAllFilters = useCallback(() => {
     setSearchQuery('');
     setSelectedCategoryId(null);
     setSelectedTag(null);
     setActiveView('home');
+    setCurrentPage(1);
   }, []);
 
   return (
@@ -204,18 +237,23 @@ export default function PublicHomeClient() {
         focusSearch={focusSearch}
         onClose={() => setSidebarOpen(false)}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={(q) => {
+          setSearchQuery(q);
+          setCurrentPage(1);
+        }}
         categories={categories}
         selectedCategoryId={selectedCategoryId}
         onSelectCategory={(catId) => {
           setSelectedCategoryId(catId);
           setActiveView('home');
+          setCurrentPage(1);
         }}
         tags={allTags}
         selectedTag={selectedTag}
         onSelectTag={(tag) => {
           setSelectedTag(tag);
           setActiveView('home');
+          setCurrentPage(1);
         }}
       />
 
@@ -272,7 +310,7 @@ export default function PublicHomeClient() {
               Try again
             </button>
           </div>
-        ) : visibleStories.length === 0 ? (
+        ) : paginatedStories.length === 0 ? (
           <div className="py-24 text-center max-w-md mx-auto space-y-3">
             <h1 className="text-lg font-semibold text-white">
               {hasActiveFilter ? 'No matching stories' : 'No stories published yet'}
@@ -295,8 +333,9 @@ export default function PublicHomeClient() {
         ) : (
           <>
             <h1 className="sr-only">Walkatha Stories</h1>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-10">
-              {visibleStories.map((story) => (
+            {/* 4 columns × 10 rows = 40 cards per gallery page */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+              {paginatedStories.map((story) => (
                 <StoryCard
                   key={story.id}
                   story={story}
@@ -305,23 +344,51 @@ export default function PublicHomeClient() {
                   onSelectCategory={(catId) => {
                     setSelectedCategoryId(catId);
                     setActiveView('home');
+                    setCurrentPage(1);
                   }}
                 />
               ))}
             </div>
 
-            {hasMore && !hasActiveFilter && (
-              <div className="mt-12 flex justify-center">
+            {/* Gallery Pagination (10 rows / 40 cards per page) */}
+            {(totalLoadedPages > 1 || canGoNext || safePage > 1) && (
+              <nav
+                aria-label="Gallery pagination"
+                className="mt-12 pt-6 border-t border-[#16284c] flex items-center justify-center gap-4"
+              >
                 <button
                   type="button"
-                  onClick={handleLoadMore}
-                  disabled={loadingMore}
-                  className="px-6 py-2.5 rounded-lg bg-[#101f3e] border border-[#1d3461] hover:border-[#2e4f8f] text-sm font-medium text-white disabled:opacity-60 inline-flex items-center gap-2 transition-colors"
+                  onClick={handlePrevPage}
+                  disabled={safePage <= 1 || loadingMore}
+                  className="h-10 px-4 rounded-lg bg-[#101f3e] border border-[#1d3461] hover:border-[#2e4f8f] text-sm font-medium text-white disabled:opacity-40 inline-flex items-center gap-1.5 transition-colors"
                 >
-                  {loadingMore && <Loader2 className="w-4 h-4 animate-spin" />}
-                  {loadingMore ? 'Loading...' : 'Load More Stories'}
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Previous</span>
                 </button>
-              </div>
+
+                <span className="text-sm text-slate-300 tabular-nums px-2">
+                  Page <strong className="text-white">{safePage}</strong>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={handleNextPage}
+                  disabled={!canGoNext || loadingMore}
+                  className="h-10 px-4 rounded-lg bg-[#101f3e] border border-[#1d3461] hover:border-[#2e4f8f] text-sm font-medium text-white disabled:opacity-40 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  {loadingMore ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Loading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Next</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </nav>
             )}
           </>
         )}

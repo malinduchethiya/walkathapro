@@ -95,14 +95,14 @@ export async function fetchPublishedStories(options: {
   cursor?: QueryDocumentSnapshot<DocumentData> | null;
   categoryId?: string | null;
 }): Promise<PaginatedStoriesResult> {
-  const pageSize = options.pageSize ?? 24;
+  const pageSize = options.pageSize ?? 40;
   const path = 'stories';
   try {
     if (options.categoryId) {
       const q = query(
         collection(db, path),
         where('publishedCategoryId', '==', options.categoryId),
-        limit(100)
+        limit(200)
       );
       const snap = await getDocs(q);
       const stories = snap.docs

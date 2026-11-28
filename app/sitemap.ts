@@ -19,42 +19,56 @@ async function fetchPublishedStoryIdsForSitemap(): Promise<
     const apiKey = firebaseConfig.apiKey;
     if (!projectId || !apiKey) return [];
 
-    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
-      projectId
-    )}/databases/${encodeURIComponent(
-      databaseId
-    )}/documents/stories?pageSize=200&key=${encodeURIComponent(apiKey)}`;
-
-    const res = await fetch(url, {
-      next: { revalidate: 300 },
-      signal: AbortSignal.timeout(4000),
-    });
-
-    if (!res.ok) return [];
-    const data = (await res.json()) as { documents?: FirestoreStoryDoc[] };
-    if (!Array.isArray(data.documents)) return [];
-
     const items: { id: string; lastModified: Date }[] = [];
-    for (const doc of data.documents) {
-      if (!doc.name) continue;
-      const isPublished = doc.fields?.published?.booleanValue === true;
-      const pubAtRaw =
-        Number(doc.fields?.publishedAt?.integerValue) ||
-        Number(doc.fields?.publishedAt?.doubleValue) ||
-        0;
-      if (!isPublished && pubAtRaw <= 0) continue;
+    let pageToken = '';
 
-      const segments = doc.name.split('/');
-      const id = segments[segments.length - 1];
-      if (!id) continue;
+    // Paginate up to 10 pages (3,000 stories) so all 600+ stories are indexed
+    for (let page = 0; page < 10; page++) {
+      const tokenParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '';
+      const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+        projectId
+      )}/databases/${encodeURIComponent(
+        databaseId
+      )}/documents/stories?pageSize=300${tokenParam}&key=${encodeURIComponent(apiKey)}`;
 
-      const lastModified = doc.updateTime
-        ? new Date(doc.updateTime)
-        : pubAtRaw > 0
-          ? new Date(pubAtRaw)
-          : new Date();
-      items.push({ id, lastModified });
+      const res = await fetch(url, {
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(5000),
+      });
+
+      if (!res.ok) break;
+      const data = (await res.json()) as {
+        documents?: FirestoreStoryDoc[];
+        nextPageToken?: string;
+      };
+
+      if (Array.isArray(data.documents)) {
+        for (const doc of data.documents) {
+          if (!doc.name) continue;
+          const isPublished = doc.fields?.published?.booleanValue === true;
+          const pubAtRaw =
+            Number(doc.fields?.publishedAt?.integerValue) ||
+            Number(doc.fields?.publishedAt?.doubleValue) ||
+            0;
+          if (!isPublished && pubAtRaw <= 0) continue;
+
+          const segments = doc.name.split('/');
+          const id = segments[segments.length - 1];
+          if (!id) continue;
+
+          const lastModified = doc.updateTime
+            ? new Date(doc.updateTime)
+            : pubAtRaw > 0
+              ? new Date(pubAtRaw)
+              : new Date();
+          items.push({ id, lastModified });
+        }
+      }
+
+      if (!data.nextPageToken) break;
+      pageToken = data.nextPageToken;
     }
+
     return items;
   } catch {
     return [];
