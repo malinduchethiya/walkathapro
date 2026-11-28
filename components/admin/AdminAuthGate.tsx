@@ -4,13 +4,12 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   onAuthStateChanged,
-  sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type User,
 } from 'firebase/auth';
-import { ArrowLeft, Loader2, Lock, LogOut, MailCheck, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Loader2, Lock, ShieldAlert } from 'lucide-react';
 import { auth, googleProvider } from '@/lib/firebase';
 import { ADMIN_EMAIL } from '@/lib/story-utils';
 
@@ -26,7 +25,6 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [verificationSent, setVerificationSent] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
@@ -45,7 +43,6 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
 
   const handleSignOut = async () => {
     setError(null);
-    setVerificationSent(false);
     await signOut(auth);
   };
 
@@ -115,70 +112,12 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
     }
   };
 
-  const handleSendVerification = async () => {
-    if (!user) return;
-    setError(null);
-    try {
-      await sendEmailVerification(user);
-      setVerificationSent(true);
-    } catch {
-      setError('Unable to send verification email right now. Please try signing in with Google.');
-    }
-  };
-
   if (!authReady) {
     return (
       <div className="min-h-screen bg-[#081226] text-white flex items-center justify-center">
         <div className="flex items-center gap-3 text-sm text-slate-300">
           <Loader2 className="w-5 h-5 animate-spin text-sky-400" />
           <span>Checking session...</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (user && !user.emailVerified) {
-    return (
-      <div className="min-h-screen bg-[#081226] text-white flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#101f3e] border border-[#1d3461] rounded-xl p-6 sm:p-8 space-y-5">
-          <div className="flex items-center gap-3">
-            <MailCheck className="w-6 h-6 text-sky-400 shrink-0" />
-            <h1 className="text-lg font-semibold text-white">Verify Administrator Email</h1>
-          </div>
-          <p className="text-sm text-slate-300 leading-relaxed">
-            Your session ({user.email}) needs a verified email before Firestore allows admin writes.
-            Verify your inbox or sign in with Google for immediate verified access.
-          </p>
-          {error && <p className="text-xs text-rose-300">{error}</p>}
-          {verificationSent && (
-            <p className="text-xs text-emerald-300">
-              Verification email sent. Check your inbox, verify, then reload this page.
-            </p>
-          )}
-          <div className="flex flex-col gap-2.5">
-            <button
-              type="button"
-              onClick={handleSendVerification}
-              className="w-full h-11 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-sm font-medium text-white transition-colors"
-            >
-              Send Verification Email
-            </button>
-            <button
-              type="button"
-              onClick={handleGoogleLogin}
-              className="w-full h-11 rounded-lg bg-[#162b54] hover:bg-[#1d376b] text-sm font-medium text-white transition-colors"
-            >
-              Continue with Google
-            </button>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="w-full h-10 rounded-lg text-xs text-slate-300 hover:text-white inline-flex items-center justify-center gap-1.5"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Sign out
-            </button>
-          </div>
         </div>
       </div>
     );

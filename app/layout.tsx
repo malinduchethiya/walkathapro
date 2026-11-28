@@ -11,25 +11,68 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+const FAVICON_PATH = '/favicon.jpg';
+const UPLOADED_ICON_PATH =
+  '/assets/aistudio/Gemini_Generated_Image_hv5tbshv5tbshv5t__1__de934ea9.jpg';
+
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getServerSeoSettings();
-  const baseUrl = process.env.APP_URL || 'https://walkatha.pro';
+  const baseUrl = (process.env.APP_URL || 'https://walkatha.pro').replace(/\/$/, '');
 
   return {
-    title: seo.siteTitle,
+    title: {
+      default: seo.siteTitle,
+      template: `%s | ${seo.siteTitle}`,
+    },
     description: seo.siteDescription,
+    applicationName: 'Walkatha',
     keywords: seo.keywordList.length > 0 ? seo.keywordList : undefined,
     metadataBase: new URL(baseUrl),
+    alternates: {
+      canonical: '/',
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'large',
+        'max-snippet': -1,
+      },
+    },
+    icons: {
+      icon: [
+        { url: FAVICON_PATH, type: 'image/jpeg', sizes: '48x48' },
+        { url: FAVICON_PATH, type: 'image/jpeg', sizes: '96x96' },
+        { url: FAVICON_PATH, type: 'image/jpeg', sizes: '192x192' },
+        { url: UPLOADED_ICON_PATH, type: 'image/jpeg', sizes: '512x512' },
+      ],
+      shortcut: [{ url: FAVICON_PATH, type: 'image/jpeg' }],
+      apple: [{ url: '/apple-touch-icon.jpg', type: 'image/jpeg', sizes: '180x180' }],
+    },
+    manifest: '/manifest.webmanifest',
     openGraph: {
       title: seo.siteTitle,
       description: seo.siteDescription,
+      url: baseUrl,
       type: 'website',
-      siteName: seo.siteTitle,
+      siteName: 'Walkatha',
+      images: [
+        {
+          url: FAVICON_PATH,
+          width: 512,
+          height: 512,
+          alt: 'Walkatha Logo',
+        },
+      ],
     },
     twitter: {
-      card: 'summary_large_image',
+      card: 'summary',
       title: seo.siteTitle,
       description: seo.siteDescription,
+      images: [FAVICON_PATH],
     },
   };
 }
@@ -40,13 +83,36 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const seo = await getServerSeoSettings();
+  const baseUrl = (process.env.APP_URL || 'https://walkatha.pro').replace(/\/$/, '');
+
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: seo.siteTitle,
-    description: seo.siteDescription,
-    url: process.env.APP_URL || 'https://walkatha.pro',
-    ...(seo.keywordList.length > 0 ? { keywords: seo.keywordList } : {}),
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${baseUrl}/#organization`,
+        name: 'Walkatha',
+        url: baseUrl,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${baseUrl}${FAVICON_PATH}`,
+          width: 512,
+          height: 512,
+        },
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${baseUrl}/#website`,
+        name: seo.siteTitle,
+        alternateName: 'Walkatha',
+        description: seo.siteDescription,
+        url: baseUrl,
+        publisher: {
+          '@id': `${baseUrl}/#organization`,
+        },
+        ...(seo.keywordList.length > 0 ? { keywords: seo.keywordList } : {}),
+      },
+    ],
   };
 
   return (
@@ -55,6 +121,9 @@ export default async function RootLayout({
       className={`${plusJakarta.variable} bg-[#081226] text-white`}
     >
       <head>
+        <link rel="icon" href="/favicon.jpg" type="image/jpeg" sizes="any" />
+        <link rel="shortcut icon" href="/favicon.jpg" type="image/jpeg" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.jpg" />
         <script
           id="ssr-site-seo-jsonld"
           type="application/ld+json"

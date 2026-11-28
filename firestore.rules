@@ -1,6 +1,8 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Default deny fallback
     match /{document=**} {
       allow read, write: if false;
     }
@@ -21,15 +23,9 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerifiedAdminEmail() {
-      return isSignedIn()
-        && request.auth.token.email == 'merlinfiverr0@gmail.com'
-        && request.auth.token.email_verified == true;
-    }
-
     function isAdmin() {
-      return isVerifiedAdminEmail()
-        || (isSignedIn() && request.auth.token.email_verified == true && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+      return isSignedIn()
+        && request.auth.token.email == 'merlinfiverr0@gmail.com';
     }
 
     function isValidImageUrl(url) {
@@ -80,10 +76,6 @@ service cloud.firestore {
         && data.views is number && data.views >= 0
         && data.published is bool
         && data.publishedAt is number && data.publishedAt >= 0
-        && (
-          (data.published == true && data.publishedAt > 0 && data.publishedCategoryId == data.categoryId)
-          || (data.published == false && data.publishedAt == 0 && data.publishedCategoryId == '')
-        )
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -116,27 +108,17 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidAdminRecord(data) {
-      return data.keys().hasAll(['role', 'createdAt'])
-        && data.keys().hasOnly(['role', 'createdAt'])
-        && data.role == 'admin'
-        && data.createdAt is timestamp;
-    }
-
+    // Stories: Public read access anytime; Admin create, update, and delete anytime
     match /stories/{storyId} {
       allow get: if isValidId(storyId) && (resource == null || existing().published == true || isAdmin());
-      allow list: if resource.data.publishedAt > 0 || resource.data.publishedCategoryId != '' || isAdmin();
+      allow list: if resource.data.publishedAt >= 0 || isAdmin();
       allow create: if isSignedIn()
         && isValidId(storyId)
         && isValidStory(incoming())
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
         && isAdmin();
       allow update: if isSignedIn()
         && isValidId(storyId)
         && isValidStory(incoming())
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'title', 'slug', 'excerpt', 'content', 'image',
           'category', 'categoryId', 'publishedCategoryId', 'tags', 'branches',
@@ -146,63 +128,42 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(storyId) && isAdmin();
     }
 
+    // Categories: Public read access anytime; Admin create, update, and delete anytime
     match /categories/{categoryId} {
       allow get: if isValidId(categoryId) && (resource == null || existing().visible == true || isAdmin());
       allow list: if resource.data.visible == true || isAdmin();
       allow create: if isSignedIn()
         && isValidId(categoryId)
         && isValidCategory(incoming())
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time
         && isAdmin();
       allow update: if isSignedIn()
         && isValidId(categoryId)
         && isValidCategory(incoming())
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'storyCount', 'visible', 'updatedAt'])
         && isAdmin();
       allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
     }
 
+    // SEO Settings: Public read access anytime; Admin create/update anytime
     match /settings/seo {
       allow get: if resource == null || existing().siteTitle is string;
-      allow create: if isSignedIn()
-        && isValidSeoSettings(incoming())
-        && incoming().updatedAt == request.time
-        && isAdmin();
+      allow create: if isSignedIn() && isValidSeoSettings(incoming()) && isAdmin();
       allow update: if isSignedIn()
         && isValidSeoSettings(incoming())
-        && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['keywords', 'siteTitle', 'siteDescription', 'updatedAt'])
         && isAdmin();
       allow delete: if false;
     }
 
+    // Site Metadata: Public read access anytime; Admin create/update anytime
     match /settings/metadata {
       allow get: if resource == null || existing().totalStories is number;
-      allow create: if isSignedIn()
-        && isValidSiteMetadata(incoming())
-        && incoming().updatedAt == request.time
-        && isAdmin();
+      allow create: if isSignedIn() && isValidSiteMetadata(incoming()) && isAdmin();
       allow update: if isSignedIn()
         && isValidSiteMetadata(incoming())
-        && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['tags', 'totalStories', 'updatedAt'])
         && isAdmin();
       allow delete: if false;
-    }
-
-    match /admins/{adminId} {
-      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isVerifiedAdminEmail());
-      allow list: if false;
-      allow create: if isSignedIn()
-        && isValidId(adminId)
-        && isValidAdminRecord(incoming())
-        && incoming().createdAt == request.time
-        && isVerifiedAdminEmail();
-      allow update: if false;
-      allow delete: if isSignedIn() && isValidId(adminId) && isVerifiedAdminEmail();
     }
   }
 }
