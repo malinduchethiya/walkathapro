@@ -17,7 +17,7 @@ const UPLOADED_ICON_PATH =
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getServerSeoSettings();
-  const baseUrl = (process.env.APP_URL || 'https://walkatha.pro').replace(/\/$/, '');
+  const baseUrl = 'https://walkatha.pro';
 
   return {
     title: {
@@ -86,7 +86,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const seo = await getServerSeoSettings();
-  const baseUrl = (process.env.APP_URL || 'https://walkatha.pro').replace(/\/$/, '');
+  const baseUrl = 'https://walkatha.pro';
 
   const jsonLd = {
     '@context': 'https://schema.org',

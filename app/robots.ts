@@ -1,18 +1,18 @@
 import type { MetadataRoute } from 'next';
 
-export default function robots(): MetadataRoute.Robots {
-  const baseUrl = (process.env.APP_URL || 'https://walkatha.pro').replace(/\/$/, '');
+const CANONICAL_SITE_URL = 'https://walkatha.pro';
 
+export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        allow: ['/', '/story', '/privacy-policy', '/terms-and-conditions', '/favicon.jpg', '/favicon.ico', '/apple-touch-icon.jpg', '/assets/'],
         disallow: ['/admin', '/api/'],
       },
       {
         userAgent: 'Googlebot',
-        allow: ['/', '/favicon.jpg', '/favicon.ico', '/apple-touch-icon.jpg', '/assets/'],
+        allow: ['/', '/story', '/privacy-policy', '/terms-and-conditions', '/favicon.jpg', '/favicon.ico', '/apple-touch-icon.jpg', '/assets/'],
         disallow: ['/admin', '/api/'],
       },
       {
@@ -20,7 +20,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: ['/', '/favicon.jpg', '/favicon.ico', '/apple-touch-icon.jpg', '/assets/'],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl,
+    sitemap: `${CANONICAL_SITE_URL}/sitemap.xml`,
+    host: CANONICAL_SITE_URL,
   };
 }

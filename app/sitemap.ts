@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next';
 import firebaseConfig from '../firebase-applet-config.json';
 
+export const revalidate = 300;
+
 interface FirestoreStoryDoc {
   name?: string;
   fields?: {
@@ -9,6 +11,8 @@ interface FirestoreStoryDoc {
   };
   updateTime?: string;
 }
+
+const CANONICAL_SITE_URL = 'https://walkatha.pro';
 
 async function fetchPublishedStoryIdsForSitemap(): Promise<
   { id: string; lastModified: Date }[]
@@ -22,18 +26,20 @@ async function fetchPublishedStoryIdsForSitemap(): Promise<
     const items: { id: string; lastModified: Date }[] = [];
     let pageToken = '';
 
-    // Paginate up to 10 pages (3,000 stories) so all 600+ stories are indexed
-    for (let page = 0; page < 10; page++) {
+    // Use mask.fieldPaths so Firestore returns lightweight metadata (all stories in 1-2 fast requests instead of truncating at ~93 docs due to 1MB response cap)
+    for (let page = 0; page < 30; page++) {
       const tokenParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '';
       const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
         projectId
       )}/databases/${encodeURIComponent(
         databaseId
-      )}/documents/stories?pageSize=300${tokenParam}&key=${encodeURIComponent(apiKey)}`;
+      )}/documents/stories?mask.fieldPaths=published&mask.fieldPaths=publishedAt&pageSize=1000${tokenParam}&key=${encodeURIComponent(
+        apiKey
+      )}`;
 
       const res = await fetch(url, {
         next: { revalidate: 300 },
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(8000),
       });
 
       if (!res.ok) break;
@@ -76,7 +82,7 @@ async function fetchPublishedStoryIdsForSitemap(): Promise<
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (process.env.APP_URL || 'https://walkatha.pro').replace(/\/$/, '');
+  const baseUrl = CANONICAL_SITE_URL;
   const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
