@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+Allow: /favicon.jpg
+Allow: /favicon.ico
+Allow: /apple-touch-icon.jpg
+Allow: /assets/
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Googlebot-Image
+Allow: /
+Allow: /favicon.jpg
+Allow: /favicon.ico
+Allow: /apple-touch-icon.jpg
+Allow: /assets/
+
+Host: https://walkatha.pro
+Sitemap: https://walkatha.pro/sitemap.xml
