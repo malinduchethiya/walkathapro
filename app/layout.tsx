@@ -44,12 +44,16 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     icons: {
       icon: [
+        { url: '/favicon.ico', sizes: 'any' },
         { url: FAVICON_PATH, type: 'image/jpeg', sizes: '48x48' },
         { url: FAVICON_PATH, type: 'image/jpeg', sizes: '96x96' },
         { url: FAVICON_PATH, type: 'image/jpeg', sizes: '192x192' },
         { url: UPLOADED_ICON_PATH, type: 'image/jpeg', sizes: '512x512' },
       ],
-      shortcut: [{ url: FAVICON_PATH, type: 'image/jpeg' }],
+      shortcut: [
+        { url: '/favicon.ico' },
+        { url: FAVICON_PATH, type: 'image/jpeg' },
+      ],
       apple: [{ url: '/apple-touch-icon.jpg', type: 'image/jpeg', sizes: '180x180' }],
     },
     manifest: '/manifest.webmanifest',
@@ -125,8 +129,9 @@ export default async function RootLayout({
     >
       <head>
         <meta name="6a97888e-site-verification" content="414c3d6f023e9be2dffdbd847087c93a" />
-        <link rel="icon" href="/favicon.jpg" type="image/jpeg" sizes="any" />
-        <link rel="shortcut icon" href="/favicon.jpg" type="image/jpeg" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/favicon.jpg" type="image/jpeg" sizes="512x512" />
+        <link rel="shortcut icon" href="/favicon.ico" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.jpg" />
         <script
           id="ssr-site-seo-jsonld"
