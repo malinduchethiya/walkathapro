@@ -4,11 +4,15 @@ import { ArrowLeft } from 'lucide-react';
 import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | Walkatha',
+  title: 'Privacy Policy',
   description: 'Privacy Policy for Walkatha explaining how visitor information and browser storage are handled.',
+  alternates: {
+    canonical: 'https://walkatha.pro/privacy-policy',
+  },
   openGraph: {
     title: 'Privacy Policy | Walkatha',
     description: 'Privacy Policy for Walkatha explaining how visitor information and browser storage are handled.',
+    url: 'https://walkatha.pro/privacy-policy',
     type: 'website',
   },
 };

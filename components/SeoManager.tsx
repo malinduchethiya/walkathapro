@@ -15,6 +15,16 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   el.setAttribute('content', content);
 }
 
+function upsertCanonical(href: string) {
+  let link = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
 function upsertJsonLd(id: string, data: Record<string, unknown>) {
   let script = document.getElementById(id) as HTMLScriptElement | null;
   if (!script) {
@@ -57,10 +67,13 @@ export default function SeoManager({
           : seo.siteTitle;
         const resolvedDescription = pageDescription || seo.siteDescription;
 
+        const canonicalUrl = `https://walkatha.pro${window.location.pathname}${window.location.search}`;
         document.title = resolvedTitle;
+        upsertCanonical(canonicalUrl);
         upsertMeta('name', 'description', resolvedDescription);
         upsertMeta('property', 'og:title', resolvedTitle);
         upsertMeta('property', 'og:description', resolvedDescription);
+        upsertMeta('property', 'og:url', canonicalUrl);
         upsertMeta('name', 'twitter:title', resolvedTitle);
         upsertMeta('name', 'twitter:description', resolvedDescription);
 

@@ -4,11 +4,15 @@ import { ArrowLeft } from 'lucide-react';
 import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
-  title: 'Terms and Conditions | Walkatha',
+  title: 'Terms and Conditions',
   description: 'Terms and Conditions governing the use of the Walkatha website and published story content.',
+  alternates: {
+    canonical: 'https://walkatha.pro/terms-and-conditions',
+  },
   openGraph: {
     title: 'Terms and Conditions | Walkatha',
     description: 'Terms and Conditions governing the use of the Walkatha website and published story content.',
+    url: 'https://walkatha.pro/terms-and-conditions',
     type: 'website',
   },
 };

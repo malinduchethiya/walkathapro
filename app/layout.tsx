@@ -28,9 +28,6 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: 'Walkatha',
     keywords: seo.keywordList.length > 0 ? seo.keywordList : undefined,
     metadataBase: new URL(baseUrl),
-    alternates: {
-      canonical: '/',
-    },
     robots: {
       index: true,
       follow: true,
