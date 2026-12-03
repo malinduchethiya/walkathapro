@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import firebaseConfig from '../firebase-applet-config.json';
 
-export const revalidate = 300;
+export const dynamic = 'force-dynamic';
 
 interface FirestoreStoryDoc {
   name?: string;
@@ -26,7 +26,6 @@ async function fetchPublishedStoryIdsForSitemap(): Promise<
     const items: { id: string; lastModified: Date }[] = [];
     let pageToken = '';
 
-    // Use mask.fieldPaths so Firestore returns lightweight metadata (all stories in 1-2 fast requests instead of truncating at ~93 docs due to 1MB response cap)
     for (let page = 0; page < 30; page++) {
       const tokenParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : '';
       const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
@@ -38,7 +37,7 @@ async function fetchPublishedStoryIdsForSitemap(): Promise<
       )}`;
 
       const res = await fetch(url, {
-        next: { revalidate: 300 },
+        cache: 'no-store',
         signal: AbortSignal.timeout(8000),
       });
 
@@ -89,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${baseUrl}/`,
       lastModified: now,
-      changeFrequency: 'hourly',
+      changeFrequency: 'daily',
       priority: 1.0,
     },
     {

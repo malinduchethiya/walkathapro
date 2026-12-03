@@ -24,12 +24,18 @@ import type { Story } from '@/lib/types';
 
 const FAVORITES_STORAGE_KEY = 'walkatha_favorites_v1';
 
-export default function StoryReaderClient() {
-  const searchParams = useSearchParams();
-  const storyId = searchParams.get('id') || '';
+interface StoryReaderClientProps {
+  initialStory?: Story | null;
+}
 
-  const [story, setStory] = useState<Story | null>(null);
-  const [loading, setLoading] = useState(Boolean(storyId));
+export default function StoryReaderClient({
+  initialStory = null,
+}: StoryReaderClientProps) {
+  const searchParams = useSearchParams();
+  const storyId = searchParams.get('id') || initialStory?.id || '';
+
+  const [story, setStory] = useState<Story | null>(initialStory);
+  const [loading, setLoading] = useState(Boolean(storyId) && !initialStory);
   const [error, setError] = useState<string | null>(null);
   const [activeBranchIndex, setActiveBranchIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
@@ -48,13 +54,6 @@ export default function StoryReaderClient() {
         return;
       }
 
-      await Promise.resolve();
-      if (!active) return;
-      setLoading(true);
-      setError(null);
-      setActiveBranchIndex(0);
-      setImgFailed(false);
-
       try {
         const raw = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
         if (raw) {
@@ -66,6 +65,17 @@ export default function StoryReaderClient() {
       } catch {
         // Ignore storage read errors
       }
+
+      if (initialStory && initialStory.id === storyId) {
+        return;
+      }
+
+      await Promise.resolve();
+      if (!active) return;
+      setLoading(true);
+      setError(null);
+      setActiveBranchIndex(0);
+      setImgFailed(false);
 
       try {
         const res = await fetchStoryById(storyId);
@@ -84,7 +94,7 @@ export default function StoryReaderClient() {
     return () => {
       active = false;
     };
-  }, [storyId]);
+  }, [storyId, initialStory]);
 
   const toggleFavorite = () => {
     if (!storyId) return;
