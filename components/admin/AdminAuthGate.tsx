@@ -2,15 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { ArrowLeft, Loader2, Lock, ShieldAlert } from 'lucide-react';
-import { auth, googleProvider } from '@/lib/firebase';
+import { getFirebaseClient } from '@/lib/firebase';
 import { ADMIN_EMAIL } from '@/lib/story-utils';
 
 interface AdminAuthGateProps {
@@ -27,23 +21,46 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
-      if (nextUser && nextUser.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-        await signOut(auth);
-        setUser(null);
-        setError('Access denied. This account is not authorized for admin access.');
-        setAuthReady(true);
-        return;
-      }
-      setUser(nextUser);
-      setAuthReady(true);
-    });
-    return () => unsubscribe();
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    Promise.all([getFirebaseClient(), import('firebase/auth')])
+      .then(([{ auth }, authMod]) => {
+        if (!active) return;
+        unsubscribe = authMod.onAuthStateChanged(auth, async (nextUser) => {
+          if (!active) return;
+          if (nextUser && nextUser.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
+            await authMod.signOut(auth);
+            if (!active) return;
+            setUser(null);
+            setError('Access denied. This account is not authorized for admin access.');
+            setAuthReady(true);
+            return;
+          }
+          setUser(nextUser);
+          setAuthReady(true);
+        });
+      })
+      .catch(() => {
+        if (active) {
+          setError('Unable to initialize authentication.');
+          setAuthReady(true);
+        }
+      });
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
   const handleSignOut = async () => {
     setError(null);
-    await signOut(auth);
+    const [{ auth }, authMod] = await Promise.all([
+      getFirebaseClient(),
+      import('firebase/auth'),
+    ]);
+    await authMod.signOut(auth);
   };
 
   const handleEmailLogin = async (e: React.FormEvent) => {
@@ -63,7 +80,11 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
 
     setSubmitting(true);
     try {
-      await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      const [{ auth }, authMod] = await Promise.all([
+        getFirebaseClient(),
+        import('firebase/auth'),
+      ]);
+      await authMod.signInWithEmailAndPassword(auth, trimmedEmail, password);
       setPassword('');
     } catch (err: unknown) {
       const code =
@@ -94,9 +115,13 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
     setError(null);
     setSubmitting(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const [{ auth, googleProvider }, authMod] = await Promise.all([
+        getFirebaseClient(),
+        import('firebase/auth'),
+      ]);
+      const result = await authMod.signInWithPopup(auth, googleProvider);
       if (result.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) {
-        await signOut(auth);
+        await authMod.signOut(auth);
         setError('Access denied. Please sign in with the authorized administrator Google account.');
       }
     } catch (err: unknown) {

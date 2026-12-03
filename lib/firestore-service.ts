@@ -1,24 +1,6 @@
+import type { DocumentData, QueryDocumentSnapshot } from 'firebase/firestore';
 import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  startAfter,
-  Timestamp,
-  updateDoc,
-  where,
-  writeBatch,
-  type DocumentData,
-  type QueryDocumentSnapshot,
-} from 'firebase/firestore';
-import {
-  db,
+  getFirebaseClient,
   handleFirestoreError,
   isPermissionDeniedError,
   OperationType,
@@ -40,11 +22,23 @@ import {
 } from './story-utils';
 import type { Category, SeoSettings, SiteMetadata, Story, StoryInput } from './types';
 
+async function loadFirestore() {
+  const [{ db }, fs] = await Promise.all([
+    getFirebaseClient(),
+    import('firebase/firestore'),
+  ]);
+  return { db, fs };
+}
+
 function toMillis(val: unknown): number {
-  if (val instanceof Timestamp) return val.toMillis();
   if (typeof val === 'number' && Number.isFinite(val)) return val;
-  if (val && typeof val === 'object' && 'seconds' in val) {
-    return Number((val as { seconds: number }).seconds) * 1000;
+  if (val && typeof val === 'object') {
+    if ('toMillis' in val && typeof (val as { toMillis: unknown }).toMillis === 'function') {
+      return (val as { toMillis: () => number }).toMillis();
+    }
+    if ('seconds' in val) {
+      return Number((val as { seconds: number }).seconds) * 1000;
+    }
   }
   return 0;
 }
@@ -98,13 +92,14 @@ export async function fetchPublishedStories(options: {
   const pageSize = options.pageSize ?? 40;
   const path = 'stories';
   try {
+    const { db, fs } = await loadFirestore();
     if (options.categoryId) {
-      const q = query(
-        collection(db, path),
-        where('publishedCategoryId', '==', options.categoryId),
-        limit(200)
+      const q = fs.query(
+        fs.collection(db, path),
+        fs.where('publishedCategoryId', '==', options.categoryId),
+        fs.limit(200)
       );
-      const snap = await getDocs(q);
+      const snap = await fs.getDocs(q);
       const stories = snap.docs
         .map((d) => mapStoryDoc(d.id, d.data()))
         .sort((a, b) => b.publishedAt - a.publishedAt);
@@ -116,13 +111,13 @@ export async function fetchPublishedStories(options: {
     }
 
     const constraints = [
-      where('publishedAt', '>', 0),
-      orderBy('publishedAt', 'desc'),
-      ...(options.cursor ? [startAfter(options.cursor)] : []),
-      limit(pageSize + 1),
+      fs.where('publishedAt', '>', 0),
+      fs.orderBy('publishedAt', 'desc'),
+      ...(options.cursor ? [fs.startAfter(options.cursor)] : []),
+      fs.limit(pageSize + 1),
     ];
 
-    const snap = await getDocs(query(collection(db, path), ...constraints));
+    const snap = await fs.getDocs(fs.query(fs.collection(db, path), ...constraints));
     const hasMore = snap.docs.length > pageSize;
     const docs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
     return {
@@ -146,7 +141,8 @@ export async function fetchPublishedStories(options: {
 export async function fetchStoryById(storyId: string): Promise<Story | null> {
   const path = `stories/${storyId}`;
   try {
-    const snap = await getDoc(doc(db, 'stories', storyId));
+    const { db, fs } = await loadFirestore();
+    const snap = await fs.getDoc(fs.doc(db, 'stories', storyId));
     if (!snap.exists()) return null;
     return mapStoryDoc(snap.id, snap.data());
   } catch (error) {
@@ -160,10 +156,11 @@ export async function fetchStoryById(storyId: string): Promise<Story | null> {
 export async function fetchCategories(includeHidden = false): Promise<Category[]> {
   const path = 'categories';
   try {
+    const { db, fs } = await loadFirestore();
     const q = includeHidden
-      ? query(collection(db, path))
-      : query(collection(db, path), where('visible', '==', true));
-    const snap = await getDocs(q);
+      ? fs.query(fs.collection(db, path))
+      : fs.query(fs.collection(db, path), fs.where('visible', '==', true));
+    const snap = await fs.getDocs(q);
     return snap.docs
       .map((d) => mapCategoryDoc(d.id, d.data()))
       .sort((a, b) => a.name.localeCompare(b.name));
@@ -191,7 +188,8 @@ export async function fetchSeoSettings(forceRefresh = false): Promise<SeoSetting
     updatedAtMs: 0,
   };
   try {
-    const snap = await getDoc(doc(db, 'settings', 'seo'));
+    const { db, fs } = await loadFirestore();
+    const snap = await fs.getDoc(fs.doc(db, 'settings', 'seo'));
     if (!snap.exists()) {
       cachedSeo = defaults;
       cachedSeoAt = now;
@@ -220,7 +218,8 @@ export async function fetchSeoSettings(forceRefresh = false): Promise<SeoSetting
 export async function fetchSiteMetadata(): Promise<SiteMetadata> {
   const path = 'settings/metadata';
   try {
-    const snap = await getDoc(doc(db, 'settings', 'metadata'));
+    const { db, fs } = await loadFirestore();
+    const snap = await fs.getDoc(fs.doc(db, 'settings', 'metadata'));
     if (!snap.exists()) {
       return { tags: [], totalStories: 0, updatedAtMs: 0 };
     }
@@ -245,12 +244,13 @@ export async function fetchAllStoriesForAdmin(options: {
   const pageSize = options.pageSize ?? 50;
   const path = 'stories';
   try {
+    const { db, fs } = await loadFirestore();
     const constraints = [
-      orderBy('createdAt', 'desc'),
-      ...(options.cursor ? [startAfter(options.cursor)] : []),
-      limit(pageSize + 1),
+      fs.orderBy('createdAt', 'desc'),
+      ...(options.cursor ? [fs.startAfter(options.cursor)] : []),
+      fs.limit(pageSize + 1),
     ];
-    const snap = await getDocs(query(collection(db, path), ...constraints));
+    const snap = await fs.getDocs(fs.query(fs.collection(db, path), ...constraints));
     const hasMore = snap.docs.length > pageSize;
     const docs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
     return {
@@ -309,11 +309,12 @@ export async function createStory(input: StoryInput): Promise<string> {
   const storyId = generateStoryId(input.title);
   const path = `stories/${storyId}`;
   try {
+    const { db, fs } = await loadFirestore();
     const payload = buildSanitizedStoryPayload(input, storyId, Date.now());
-    await setDoc(doc(db, 'stories', storyId), {
+    await fs.setDoc(fs.doc(db, 'stories', storyId), {
       ...payload,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: fs.serverTimestamp(),
+      updatedAt: fs.serverTimestamp(),
     });
     if (payload.tags.length > 0) {
       await mergeMetadataTags(payload.tags, 1);
@@ -331,11 +332,12 @@ export async function updateStory(
 ): Promise<void> {
   const path = `stories/${storyId}`;
   try {
+    const { db, fs } = await loadFirestore();
     const nowEpoch = existingPublishedAt > 0 ? existingPublishedAt : Date.now();
     const payload = buildSanitizedStoryPayload(input, storyId, nowEpoch);
-    await updateDoc(doc(db, 'stories', storyId), {
+    await fs.updateDoc(fs.doc(db, 'stories', storyId), {
       ...payload,
-      updatedAt: serverTimestamp(),
+      updatedAt: fs.serverTimestamp(),
     });
     if (payload.tags.length > 0) {
       await mergeMetadataTags(payload.tags, 0);
@@ -348,7 +350,8 @@ export async function updateStory(
 export async function deleteStory(storyId: string): Promise<void> {
   const path = `stories/${storyId}`;
   try {
-    await deleteDoc(doc(db, 'stories', storyId));
+    const { db, fs } = await loadFirestore();
+    await fs.deleteDoc(fs.doc(db, 'stories', storyId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -362,13 +365,14 @@ export async function createCategory(name: string, customSlug?: string): Promise
   const slug = toSafeSlug(customSlug?.trim() || cleanName, 'cat');
   const path = `categories/${slug}`;
   try {
-    await setDoc(doc(db, 'categories', slug), {
+    const { db, fs } = await loadFirestore();
+    await fs.setDoc(fs.doc(db, 'categories', slug), {
       name: cleanName,
       slug,
       storyCount: 0,
       visible: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+      createdAt: fs.serverTimestamp(),
+      updatedAt: fs.serverTimestamp(),
     });
     return {
       id: slug,
@@ -387,7 +391,8 @@ export async function createCategory(name: string, customSlug?: string): Promise
 export async function deleteCategory(categoryId: string): Promise<void> {
   const path = `categories/${categoryId}`;
   try {
-    await deleteDoc(doc(db, 'categories', categoryId));
+    const { db, fs } = await loadFirestore();
+    await fs.deleteDoc(fs.doc(db, 'categories', categoryId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
@@ -404,11 +409,12 @@ export async function saveSeoSettings(input: {
   const siteDescription = clampString(input.siteDescription, 320);
 
   try {
-    await setDoc(doc(db, 'settings', 'seo'), {
+    const { db, fs } = await loadFirestore();
+    await fs.setDoc(fs.doc(db, 'settings', 'seo'), {
       keywords: formatted,
       siteTitle,
       siteDescription,
-      updatedAt: serverTimestamp(),
+      updatedAt: fs.serverTimestamp(),
     });
     cachedSeo = {
       keywords: formatted,
@@ -425,13 +431,14 @@ export async function saveSeoSettings(input: {
 
 async function mergeMetadataTags(newTags: string[], storyDelta: number): Promise<void> {
   try {
+    const { db, fs } = await loadFirestore();
     const current = await fetchSiteMetadata();
     const merged = normalizeTags([...current.tags, ...newTags], 100);
     const totalStories = Math.max(0, current.totalStories + storyDelta);
-    await setDoc(doc(db, 'settings', 'metadata'), {
+    await fs.setDoc(fs.doc(db, 'settings', 'metadata'), {
       tags: merged,
       totalStories,
-      updatedAt: serverTimestamp(),
+      updatedAt: fs.serverTimestamp(),
     });
   } catch {
     // Non-fatal metadata aggregation update
@@ -451,6 +458,7 @@ export async function bulkUploadStoriesToFirestore(params: {
     totalBatches: number;
   }) => void;
 }): Promise<{ uploadedStories: number; createdCategories: number }> {
+  const { db, fs } = await loadFirestore();
   let createdCategories = 0;
 
   if (params.createMissingCategories && params.categories.length > 0) {
@@ -468,15 +476,15 @@ export async function bulkUploadStoriesToFirestore(params: {
           currentBatch: idx + 1,
           totalBatches: catChunks.length,
         });
-        const batch = writeBatch(db);
+        const batch = fs.writeBatch(db);
         for (const cat of catChunks[idx]) {
-          batch.set(doc(db, 'categories', cat.id), {
+          batch.set(fs.doc(db, 'categories', cat.id), {
             name: clampString(cat.name, 80),
             slug: cat.id,
             storyCount: 0,
             visible: true,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
+            createdAt: fs.serverTimestamp(),
+            updatedAt: fs.serverTimestamp(),
           });
         }
         try {
@@ -503,16 +511,16 @@ export async function bulkUploadStoriesToFirestore(params: {
       totalBatches: storyChunks.length,
     });
 
-    const batch = writeBatch(db);
+    const batch = fs.writeBatch(db);
     for (let j = 0; j < chunk.length; j++) {
       const globalIndex = idx * FIRESTORE_BATCH_LIMIT + j;
       const item = chunk[j];
       const storyId = generateStoryId(item.title, globalIndex + 1);
       const payload = buildSanitizedStoryPayload(item, storyId, baseEpoch - globalIndex);
-      batch.set(doc(db, 'stories', storyId), {
+      batch.set(fs.doc(db, 'stories', storyId), {
         ...payload,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+        createdAt: fs.serverTimestamp(),
+        updatedAt: fs.serverTimestamp(),
       });
     }
 

@@ -195,7 +195,7 @@ export default function StoryReaderClient({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-slate-400" />
-                  <span>{formatRelativeTime(story.publishedAt || story.createdAtMs)}</span>
+                  <span suppressHydrationWarning>{formatRelativeTime(story.publishedAt || story.createdAtMs)}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Eye className="w-4 h-4 text-slate-400" />

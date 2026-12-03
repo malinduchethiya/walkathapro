@@ -38,7 +38,7 @@ export default function StoryCard({
         <div className="flex items-center justify-center gap-4 text-xs text-slate-300 tabular-nums mb-4">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span>{formatRelativeTime(story.publishedAt || story.createdAtMs)}</span>
+            <span suppressHydrationWarning>{formatRelativeTime(story.publishedAt || story.createdAtMs)}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Eye className="w-3.5 h-3.5 text-slate-400 shrink-0" />

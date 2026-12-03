@@ -19,15 +19,24 @@ import type { Category, Story } from '@/lib/types';
 const FAVORITES_STORAGE_KEY = 'walkatha_favorites_v1';
 const STORIES_PER_PAGE = 40; // 10 rows × 4 columns per gallery page
 
-export default function PublicHomeClient() {
-  const [stories, setStories] = useState<Story[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+interface PublicHomeClientProps {
+  initialStories?: Story[];
+  initialCategories?: Category[];
+}
+
+export default function PublicHomeClient({
+  initialStories = [],
+  initialCategories = [],
+}: PublicHomeClientProps) {
+  const hasInitialStories = initialStories.length > 0;
+  const [stories, setStories] = useState<Story[]>(initialStories);
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [metadataTags, setMetadataTags] = useState<string[]>([]);
   const [lastCursor, setLastCursor] = useState<QueryDocumentSnapshot<DocumentData> | null>(null);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(initialStories.length >= STORIES_PER_PAGE);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!hasInitialStories);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,10 +97,10 @@ export default function PublicHomeClient() {
           fetchSiteMetadata(),
         ]);
         if (!active) return;
-        setCategories(cats);
+        if (cats.length > 0) setCategories(cats);
         setMetadataTags(meta.tags);
       } catch {
-        // Keep empty metadata if not yet populated
+        // Keep SSR/empty metadata if not yet populated
       }
     }
     loadMeta();
@@ -100,11 +109,14 @@ export default function PublicHomeClient() {
     };
   }, []);
 
-  // Load stories whenever selectedCategoryId changes
+  // Load stories & pagination cursor whenever selectedCategoryId changes
   useEffect(() => {
     let active = true;
     async function loadStories() {
-      setLoading(true);
+      const showSpinner = Boolean(selectedCategoryId) || !hasInitialStories;
+      if (showSpinner) {
+        setLoading(true);
+      }
       setError(null);
       try {
         const result = await fetchPublishedStories({
@@ -112,17 +124,21 @@ export default function PublicHomeClient() {
           categoryId: selectedCategoryId,
         });
         if (!active) return;
-        setStories(result.stories);
+        if (result.stories.length > 0 || selectedCategoryId || !hasInitialStories) {
+          setStories(result.stories);
+        }
         setLastCursor(result.lastDoc);
         setHasMore(result.hasMore);
         setCurrentPage(1);
       } catch (err) {
         if (!active) return;
-        setError(
-          err instanceof Error
-            ? 'Unable to load stories from the database right now.'
-            : 'Unable to load stories.'
-        );
+        if (!hasInitialStories || selectedCategoryId) {
+          setError(
+            err instanceof Error
+              ? 'Unable to load stories from the database right now.'
+              : 'Unable to load stories.'
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -131,7 +147,7 @@ export default function PublicHomeClient() {
     return () => {
       active = false;
     };
-  }, [selectedCategoryId]);
+  }, [selectedCategoryId, hasInitialStories]);
 
   const allTags = useMemo(
     () => extractUniqueTagsFromStories(stories, metadataTags),

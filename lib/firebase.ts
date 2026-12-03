@@ -1,24 +1,70 @@
-import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getAnalytics, isSupported } from 'firebase/analytics';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import type { FirebaseApp } from 'firebase/app';
+import type { Auth, GoogleAuthProvider } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+export interface FirebaseClientServices {
+  app: FirebaseApp;
+  db: Firestore;
+  auth: Auth;
+  googleProvider: GoogleAuthProvider;
+}
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId || '(default)');
-export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
+let cachedServices: FirebaseClientServices | null = null;
+let pendingInit: Promise<FirebaseClientServices> | null = null;
 
-if (typeof window !== 'undefined') {
-  isSupported()
-    .then((supported) => {
-      if (supported && firebaseConfig.measurementId) {
-        getAnalytics(app);
+/**
+ * Lazily loads and initializes the Firebase Web SDK strictly in the browser.
+ * Keeping Firebase SDK imports dynamic avoids evaluating `@firebase/firestore`
+ * Node/gRPC bundles (`@grpc/grpc-js`) during SSR on Cloudflare Workers.
+ */
+export async function getFirebaseClient(): Promise<FirebaseClientServices> {
+  if (typeof window === 'undefined') {
+    throw new Error('Firebase client SDK can only be initialized in the browser.');
+  }
+
+  if (cachedServices) {
+    return cachedServices;
+  }
+
+  if (!pendingInit) {
+    pendingInit = (async () => {
+      const [appMod, firestoreMod, authMod] = await Promise.all([
+        import('firebase/app'),
+        import('firebase/firestore'),
+        import('firebase/auth'),
+      ]);
+
+      const app =
+        appMod.getApps().length > 0
+          ? appMod.getApp()
+          : appMod.initializeApp(firebaseConfig);
+      const db = firestoreMod.getFirestore(
+        app,
+        firebaseConfig.firestoreDatabaseId || '(default)'
+      );
+      const auth = authMod.getAuth(app);
+      const googleProvider = new authMod.GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+      if (firebaseConfig.measurementId) {
+        import('firebase/analytics')
+          .then((analyticsMod) =>
+            analyticsMod.isSupported().then((supported) => {
+              if (supported) {
+                analyticsMod.getAnalytics(app);
+              }
+            })
+          )
+          .catch(() => {});
       }
-    })
-    .catch(() => {});
+
+      cachedServices = { app, db, auth, googleProvider };
+      return cachedServices;
+    })();
+  }
+
+  return pendingInit;
 }
 
 export enum OperationType {
@@ -66,16 +112,17 @@ export function buildFirestoreErrorInfo(
   operationType: OperationType,
   path: string | null
 ): FirestoreErrorInfo {
+  const currentUser = cachedServices?.auth.currentUser ?? null;
   return {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
-      emailVerified: auth.currentUser?.emailVerified ?? null,
-      isAnonymous: auth.currentUser?.isAnonymous ?? null,
-      tenantId: auth.currentUser?.tenantId ?? null,
+      userId: currentUser?.uid ?? null,
+      email: currentUser?.email ?? null,
+      emailVerified: currentUser?.emailVerified ?? null,
+      isAnonymous: currentUser?.isAnonymous ?? null,
+      tenantId: currentUser?.tenantId ?? null,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) || [],
@@ -103,7 +150,11 @@ export async function testConnection(): Promise<void> {
   if (connectionTested || typeof window === 'undefined') return;
   connectionTested = true;
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    const [{ db }, firestoreMod] = await Promise.all([
+      getFirebaseClient(),
+      import('firebase/firestore'),
+    ]);
+    await firestoreMod.getDocFromServer(firestoreMod.doc(db, 'test', 'connection'));
   } catch (error) {
     if (error instanceof Error && error.message.includes('the client is offline')) {
       console.error('Please check your Firebase configuration.');
