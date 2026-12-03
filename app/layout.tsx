@@ -1,15 +1,7 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans } from 'next/font/google';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { getServerSeoSettings } from '@/lib/seo-server';
 import './globals.css';
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
-  display: 'swap',
-});
 
 const FAVICON_PATH = '/favicon.jpg';
 const UPLOADED_ICON_PATH =
@@ -120,11 +112,15 @@ export default async function RootLayout({
   };
 
   return (
-    <html
-      lang="en"
-      className={`${plusJakarta.variable} bg-[#081226] text-white`}
-    >
+    <html lang="en" className="bg-[#081226] text-white">
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap"
+        />
         <meta name="6a97888e-site-verification" content="414c3d6f023e9be2dffdbd847087c93a" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon.jpg" type="image/jpeg" sizes="512x512" />
