@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import { BODY_AD_SCRIPT } from '@/lib/ad-scripts';
 import { getServerSeoSettings } from '@/lib/seo-server';
 import './globals.css';
 
@@ -139,6 +140,11 @@ export default async function RootLayout({
         className="min-h-screen bg-[#081226] text-white antialiased selection:bg-[#4f5bd5] selection:text-white font-[family-name:var(--font-sans),'Noto_Sans_Sinhala',sans-serif]"
       >
         <ErrorBoundary>{children}</ErrorBoundary>
+        <script
+          suppressHydrationWarning
+          type="application/javascript"
+          dangerouslySetInnerHTML={{ __html: BODY_AD_SCRIPT }}
+        />
       </body>
     </html>
   );
