@@ -8,6 +8,7 @@ import Footer from './Footer';
 import Sidebar from './Sidebar';
 import StoryCard from './StoryCard';
 import SeoManager from './SeoManager';
+import VastVideoAd from './VastVideoAd';
 import {
   fetchCategories,
   fetchPublishedStories,
@@ -365,6 +366,9 @@ export default function PublicHomeClient({
                 />
               ))}
             </div>
+
+            {/* Outstream VAST Video Ad */}
+            <VastVideoAd className="mt-10" />
 
             {/* Gallery Pagination (10 rows / 40 cards per page) */}
             {(totalLoadedPages > 1 || canGoNext || safePage > 1) && (

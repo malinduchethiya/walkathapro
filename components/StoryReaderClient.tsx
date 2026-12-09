@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import SeoManager from './SeoManager';
 import Footer from './Footer';
+import VastVideoAd from './VastVideoAd';
 import { fetchStoryById } from '@/lib/firestore-service';
 import { formatRelativeTime, formatViews } from '@/lib/story-utils';
 import type { Story } from '@/lib/types';
@@ -241,6 +242,9 @@ export default function StoryReaderClient({
                 />
               </div>
             )}
+
+            {/* Outstream VAST Video Ad */}
+            <VastVideoAd />
 
             {/* Main Story Content */}
             {story.content && (
